@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Ventas</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+        body{background:#f3f4f6;padding:20px}
+        .container{max-width:1200px;margin:0 auto;background:white;border-radius:12px;box-shadow:0 4px 6px rgba(0,0,0,0.1);overflow:hidden}
+        .header{background:#1e293b;color:white;padding:20px}
+        .header h1{font-size:24px;display:flex;align-items:center;gap:10px}
+        .nav{display:flex;background:#334155;gap:2px}
+        .nav button{flex:1;padding:15px;background:#475569;color:white;border:none;cursor:pointer;transition:all 0.2s}
+        .nav button:hover,.nav button.active{background:#6366f1}
+        .content{padding:20px;display:none}
+        .content.active{display:block}
+        .card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:20px;margin-bottom:20px}
+        .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;margin-bottom:20px}
+        .stat-card{background:white;border-left:4px solid #6366f1;padding:15px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,0.1)}
+        .stat-card.green{border-left-color:#10b981}
+        .stat-card.purple{border-left-color:#8b5cf6}
+        .stat-card.orange{border-left-color:#f59e0b}
+        .stat-label{color:#64748b;font-size:12px;text-transform:uppercase}
+        .stat-value{font-size:28px;font-weight:bold;color:#1e293b;margin-top:5px}
+        .btn{background:#6366f1;color:white;padding:10px 20px;border:none;border-radius:6px;cursor:pointer;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+        .btn:hover{background:#4f46e5}
+        .btn-success{background:#10b981}
+        .btn-success:hover{background:#059669}
+        .btn-danger{background:#ef4444}
+        .btn-danger:hover{background:#dc2626}
+        .btn-secondary{background:#64748b}
+        .btn-orange{background:#f59e0b}
+        .btn-orange:hover{background:#d97706}
+        .form-group{margin-bottom:15px}
+        .form-group label{display:block;margin-bottom:5px;font-weight:500;color:#374151;font-size:14px}
+        .form-group input,.form-group select{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:6px;font-size:14px}
+        table{width:100%;border-collapse:collapse;font-size:14px}
+        th,td{padding:12px;text-align:left;border-bottom:1px solid #e5e7eb}
+        th{background:#f8fafc;font-weight:600;color:#374151;text-transform:uppercase;font-size:11px}
+        tr:hover{background:#f8fafc}
+        .sale-item{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:15px;margin-bottom:10px;display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end}
+        .text-right{text-align:right}
+        .text-green{color:#10b981;font-weight:600}
+        .text-purple{color:#8b5cf6;font-weight:600}
+        .badge{display:inline-block;padding:4px 12px;border-radius:9999px;font-size:12px;font-weight:500}
+        .badge-green{background:#d1fae5;color:#065f46}
+        .badge-yellow{background:#fef3c7;color:#92400e}
+        .badge-red{background:#fee2e2;color:#991b1b}
+        .hidden{display:none}
+        .flex{display:flex;gap:10px}
+        .flex-col{flex-direction:column}
+        .justify-between{justify-content:space-between}
+        .items-center{align-items:center}
+        .mt-4{margin-top:16px}
+        .mb-4{margin-bottom:16px}
+        .p-3{padding:12px}
+        .text-sm{font-size:14px}
+        .text-xs{font-size:12px}
+        .text-gray{color:#6b7280}
+        .font-bold{font-weight:700}
+        .border-t{border-top:1px solid #e5e7eb}
+        .pt-4{padding-top:16px}
+        .gap-2{gap:8px}
+        .w-full{width:100%}
+        .modal{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:50}
+        .modal.active{display:flex}
+        .modal-content{background:white;border-radius:12px;padding:24px;max-width:500px;width:90%;max-height:90vh;overflow-y:auto}
+        .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+        .close-btn{background:none;border:none;font-size:24px;cursor:pointer;color:#6b7280}
+        .close-btn:hover{color:#374151}
+        .chart-bar{display:flex;align-items:flex-end;gap:8px;height:150px;padding:20px;background:#f8fafc;border-radius:8px;margin-top:10px}
+        .bar{flex:1;background:linear-gradient(to top,#6366f1,#8b5cf6);border-radius:4px 4px 0 0;transition:all 0.3s;position:relative;min-width:30px}
+        .bar:hover{opacity:0.8}
+        .bar-label{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:10px;color:#64748b;white-space:nowrap}
+        .bar-value{position:absolute;top:-25px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:bold;color:#374151}
+        .export-menu{display:none;position:absolute;background:white;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,0.1);padding:10px;z-index:100}
+        .export-menu.active{display:block}
+        .export-option{display:block;width:100%;text-align:left;padding:10px;border:none;background:none;cursor:pointer;border-radius:4px}
+        .export-option:hover{background:#f3f4f6}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Gestor de Ventas Pro</h1>
+            <p style="opacity:0.8;margin-top:5px">Controlá tus ventas, ganancias y stock</p>
+        </div>
+        
+        <div class="nav">
+            <button onclick="showTab('dashboard')" class="active" id="nav-dashboard">Dashboard</button>
+            <button onclick="showTab('sales')" id="nav-sales">Nueva Venta</button>
+            <button onclick="showTab('products')" id="nav-products">Productos</button>
+            <button onclick="showTab('history')" id="nav-history">Historial</button>
+            <button onclick="showTab('metrics')" id="nav-metrics">Métricas</button>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div id="dashboard" class="content active">
+            <div class="grid">
+                <div class="stat-card">
+                    <div class="stat-label">Ventas Hoy</div>
+                    <div class="stat-value" id="dash-sales">$0</div>
+                </div>
+                <div class="stat-card green">
+                    <div class="stat-label">Ganancia Neta</div>
+                    <div class="stat-value text-green" id="dash-profit">$0</div>
+                </div>
+                <div class="stat-card purple">
+                    <div class="stat-label">Margen Promedio</div>
+                    <div class="stat-value text-purple" id="dash-margin">0%</div>
+                </div>
+                <div class="stat-card orange">
+                    <div class="stat-label">Transacciones</div>
+                    <div class="stat-value" id="dash-trans">0</div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3 style="margin-bottom:15px">📈 Ventas de la Semana</h3>
+                <div class="chart-bar" id="week-chart">
+                    <div style="text-align:center;color:#64748b;width:100%">Cargando datos...</div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3 style="margin-bottom:15px">🏆 Productos Más Vendidos Hoy</h3>
+                <div id="top-products" style="display:flex;flex-wrap:wrap;gap:10px">
+                    <span style="color:#64748b">Sin ventas hoy</span>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3 style="margin-bottom:15px">💾 Exportar Datos</h3>
+                <p style="color:#64748b;margin-bottom:15px">Descargá tus datos para Excel o respaldo</p>
+                <div class="flex gap-2">
+                    <button class="btn btn-success" onclick="exportToExcel()">
+                        📊 Exportar Excel (Ventas Detalladas)
+                    </button>
+                    <button class="btn btn-orange" onclick="exportSummary()">
+                        📈 Exportar Resumen Mensual
+                    </button>
+                    <button class="btn btn-secondary" onclick="exportCSV()">
+                        📄 Exportar CSV Simple
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VENTAS -->
+        <div id="sales" class="content">
+            <div class="card">
+                <h3 style="margin-bottom:15px">🛒 Nueva Venta</h3>
+                <div class="flex gap-2 mb-4">
+                    <div class="form-group" style="flex:1">
+                        <label>Cliente</label>
+                        <input type="text" id="sale-client" placeholder="Nombre del cliente">
+                    </div>
+                    <div class="form-group" style="flex:1">
+                        <label>Fecha</label>
+                        <input type="date" id="sale-date">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="flex justify-between items-center mb-4">
+                    <h4>Productos</h4>
+                    <button class="btn" onclick="addSaleItem()">+ Agregar Producto</button>
+                </div>
+                <div id="sale-items"></div>
+                
+                <div class="border-t pt-4 mt-4">
+                    <div class="flex justify-between items-center text-lg font-bold">
+                        <span>Total Venta:</span>
+                        <span class="text-purple" id="sale-total">$0.00</span>
+                    </div>
+                    <div class="flex justify-between items-center text-green font-bold mt-2">
+                        <span>Ganancia Total:</span>
+                        <span id="sale-ganancia">$0.00</span>
+                    </div>
+                </div>
+                
+                <div class="flex gap-2 mt-4">
+                    <button class="btn btn-success w-full" onclick="saveSale()">💾 Guardar Venta</button>
+                    <button class="btn btn-secondary" onclick="clearSale()">🗑️</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PRODUCTOS -->
+        <div id="products" class="content">
+            <div class="flex justify-between items-center mb-4">
+                <h3>📦 Mis Productos</h3>
+                <button class="btn" onclick="openProductModal()">+ Nuevo Producto</button>
+            </div>
+            <div class="card" style="padding:0;overflow:hidden">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Proveedor</th>
+                            <th>Costo Actual</th>
+                            <th>Stock</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="products-table"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- HISTORIAL -->
+        <div id="history" class="content">
+            <h3 class="mb-4">📜 Historial de Ventas</h3>
+            <div class="card" style="padding:0;overflow:hidden">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Cliente</th>
+                            <th>Items</th>
+                            <th>Total</th>
+                            <th>Ganancia</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-table"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- METRICAS -->
+        <div id="metrics" class="content">
+            <h3 class="mb-4">📊 Análisis Detallado</h3>
+            <div class="flex gap-2 mb-4">
+                <button class="btn" onclick="setMetricPeriod('day', this)" id="btn-day">Hoy</button>
+                <button class="btn btn-secondary" onclick="setMetricPeriod('week', this)" id="btn-week">Semana</button>
+                <button class="btn btn-secondary" onclick="setMetricPeriod('month', this)" id="btn-month">Mes</button>
+            </div>
+            
+            <div class="grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total Ventas</div>
+                    <div class="stat-value" id="met-sales">$0</div>
+                </div>
+                <div class="stat-card green">
+                    <div class="stat-label">Ganancia Neta</div>
+                    <div class="stat-value text-green" id="met-profit">$0</div>
+                </div>
+                <div class="stat-card purple">
+                    <div class="stat-label">Margen Promedio</div>
+                    <div class="stat-value text-purple" id="met-margin">0%</div>
+                </div>
+                <div class="stat-card orange">
+                    <div class="stat-label">Ticket Promedio</div>
+                    <div class="stat-value" id="met-ticket">$0</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h4 style="margin-bottom:15px">🏆 Top Productos por Ganancia</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Cantidad Vendida</th>
+                            <th>Ganancia Total</th>
+                            <th>Margen</th>
+                        </tr>
+                    </thead>
+                    <tbody id="metrics-table"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PRODUCTO -->
+    <div class="modal" id="product-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Nuevo Producto</h3>
+                <button class="close-btn" onclick="closeProductModal()">×</button>
+            </div>
+            <form onsubmit="saveProduct(event)">
+                <input type="hidden" id="prod-id">
+                <div class="form-group">
+                    <label>Nombre *</label>
+                    <input type="text" id="prod-name" required>
+                </div>
+                <div class="form-group">
+                    <label>Proveedor</label>
+                    <input type="text" id="prod-provider">
+                </div>
+                <div class="flex gap-2">
+                    <div class="form-group" style="flex:1">
+                        <label>Costo *</label>
+                        <input type="number" id="prod-cost" step="0.01" min="0" required>
+                    </div>
+                    <div class="form-group" style="flex:1">
+                        <label>Stock (opcional)</label>
+                        <input type="number" id="prod-stock" min="0">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="prod-control-stock"> Controlar stock
+                    </label>
+                </div>
+                <div class="flex gap-2 mt-4">
+                    <button type="button" class="btn btn-secondary w-full" onclick="closeProductModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-success w-full">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // DATOS
+        let products = JSON.parse(localStorage.getItem('gp_products')) || [];
+        let sales = JSON.parse(localStorage.getItem('gp_sales')) || [];
+        let saleItems = [];
+
+        // INICIO
+        document.getElementById('sale-date').valueAsDate = new Date();
+        updateAll();
+
+        // NAVEGACION
+        function showTab(tab) {
+            document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+            document.getElementById(tab).classList.add('active');
+            document.getElementById('nav-'+tab).classList.add('active');
+            if(tab === 'dashboard') updateDashboard();
+            if(tab === 'metrics') updateMetrics('day');
+        }
+
+        // FUNCION AYUDA: Obtener fecha local correcta (YYYY-MM-DD)
+        function getLocalDateString(date = new Date()) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // DASHBOARD
+        function updateDashboard() {
+            const today = getLocalDateString();
+            const todaySales = sales.filter(s => s.date === today);
+            
+            const total = todaySales.reduce((a,s) => a + s.total, 0);
+            const profit = todaySales.reduce((a,s) => a + s.profit, 0);
+            const margin = total > profit ? ((profit / (total - profit)) * 100).toFixed(1) : 0;
+            
+            document.getElementById('dash-sales').textContent = '$' + total.toFixed(0);
+            document.getElementById('dash-profit').textContent = '$' + profit.toFixed(0);
+            document.getElementById('dash-margin').textContent = margin + '%';
+            document.getElementById('dash-trans').textContent = todaySales.length;
+            
+            renderWeekChart();
+            renderTopProductsToday(todaySales);
+        }
+
+        function renderWeekChart() {
+            const container = document.getElementById('week-chart');
+            const days = [];
+            const dayNames = ['Dom','Lun','Mar','Mie','Jue','Vie','Sab'];
+            
+            for(let i = 6; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                days.push({
+                    date: getLocalDateString(d),
+                    label: dayNames[d.getDay()],
+                    isToday: i === 0
+                });
+            }
+            
+            let maxVal = 0;
+            const dayData = days.map(day => {
+                const daySales = sales.filter(s => s.date === day.date);
+                const val = daySales.reduce((a,s) => a + s.total, 0);
+                if(val > maxVal) maxVal = val;
+                return {...day, value: val};
+            });
+            
+            if(maxVal === 0) maxVal = 100;
+            
+            container.innerHTML = dayData.map(d => {
+                const height = maxVal > 0 ? (d.value / maxVal * 100) : 0;
+                const bg = d.isToday ? 'linear-gradient(to top,#10b981,#059669)' : 'linear-gradient(to top,#6366f1,#8b5cf6)';
+                return `
+                    <div class="bar" style="height:${Math.max(height,5)}%;background:${bg}">
+                        <div class="bar-value">$${d.value > 0 ? d.value.toFixed(0) : ''}</div>
+                        <div class="bar-label">${d.label}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderTopProductsToday(todaySales) {
+            const productCount = {};
+            todaySales.forEach(sale => {
+                sale.items.forEach(item => {
+                    productCount[item.name] = (productCount[item.name] || 0) + item.qty;
+                });
+            });
+            
+            const sorted = Object.entries(productCount).sort((a,b) => b[1] - a[1]).slice(0, 5);
+            
+            const container = document.getElementById('top-products');
+            if(sorted.length === 0) {
+                container.innerHTML = '<span style="color:#64748b">Sin ventas hoy</span>';
+            } else {
+                container.innerHTML = sorted.map(([name, qty], i) => {
+                    const colors = ['#6366f1','#8b5cf6','#a855f7','#d946ef','#f43f5e'];
+                    return `<div style="background:${colors[i]};color:white;padding:8px 16px;border-radius:20px;font-size:14px;font-weight:500">${name}: ${qty} u.</div>`;
+                }).join('');
+            }
+        }
+
+        // EXPORTACIONES
+        function exportToExcel() {
+            // Crear HTML table para Excel
+            let html = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+                <head><meta charset="UTF-8"><style>th{background:#6366f1;color:white;padding:8px}td{padding:8px;border:1px solid #ddd}</style></head>
+                <body>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Cliente</th>
+                            <th>Producto</th>
+                            <th>Cantidad</th>
+                            <th>Costo Unitario</th>
+                            <th>Precio Venta</th>
+                            <th>Costo Total</th>
+                            <th>Venta Total</th>
+                            <th>Ganancia</th>
+                            <th>Margen %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            sales.forEach(sale => {
+                sale.items.forEach(item => {
+                    const margin = item.cost > 0 ? ((item.price - item.cost) / item.cost * 100).toFixed(1) : 0;
+                    html += `
+                        <tr>
+                            <td>${sale.date}</td>
+                            <td>${sale.client}</td>
+                            <td>${item.name}</td>
+                            <td>${item.qty}</td>
+                            <td>$${item.cost.toFixed(2)}</td>
+                            <td>$${item.price.toFixed(2)}</td>
+                            <td>$${(item.cost * item.qty).toFixed(2)}</td>
+                            <td>$${(item.price * item.qty).toFixed(2)}</td>
+                            <td>$${item.profit.toFixed(2)}</td>
+                            <td>${margin}%</td>
+                        </tr>
+                    `;
+                });
+            });
+            
+            html += `</tbody></table></body></html>`;
+            
+            const blob = new Blob([html], {type: 'application/vnd.ms-excel'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'ventas_detalle_' + getLocalDateString() + '.xls';
+            a.click();
+        }
+
+        function exportSummary() {
+            // Resumen por mes
+            const monthStats = {};
+            sales.forEach(sale => {
+                const month = sale.date.substring(0, 7); // YYYY-MM
+                if(!monthStats[month]) {
+                    monthStats[month] = {ventas: 0, ganancia: 0, transacciones: 0};
+                }
+                monthStats[month].ventas += sale.total;
+                monthStats[month].ganancia += sale.profit;
+                monthStats[month].transacciones += 1;
+            });
+            
+            let html = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+                <head><meta charset="UTF-8"><style>th{background:#f59e0b;color:white;padding:8px}td{padding:8px;border:1px solid #ddd}</style></head>
+                <body>
+                <h2>Resumen Mensual de Ventas</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Mes</th>
+                            <th>Transacciones</th>
+                            <th>Total Ventas</th>
+                            <th>Total Ganancia</th>
+                            <th>Margen Promedio</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            Object.entries(monthStats).sort().reverse().forEach(([month, stats]) => {
+                const cost = stats.ventas - stats.ganancia;
+                const margin = cost > 0 ? ((stats.ganancia / cost) * 100).toFixed(1) : 0;
+                html += `
+                    <tr>
+                        <td>${month}</td>
+                        <td>${stats.transacciones}</td>
+                        <td>$${stats.ventas.toFixed(2)}</td>
+                        <td>$${stats.ganancia.toFixed(2)}</td>
+                        <td>${margin}%</td>
+                    </tr>
+                `;
+            });
+            
+            html += `</tbody></table></body></html>`;
+            
+            const blob = new Blob([html], {type: 'application/vnd.ms-excel'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'resumen_mensual_' + getLocalDateString() + '.xls';
+            a.click();
+        }
+
+        function exportCSV() {
+            let csv = 'FECHA,CLIENTE,PRODUCTO,CANTIDAD,COSTO,PRECIO,GANANCIA\n';
+            sales.forEach(s => s.items.forEach(i => {
+                csv += `${s.date},${s.client},${i.name},${i.qty},${i.cost},${i.price},${i.profit}\n`;
+            }));
+            const blob = new Blob([csv], {type: 'text/csv'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'ventas_' + getLocalDateString() + '.csv';
+            a.click();
+        }
+
+        // PRODUCTOS
+        function openProductModal(id = null) {
+            document.getElementById('product-modal').classList.add('active');
+            if(id) {
+                const p = products.find(x => x.id === id);
+                document.getElementById('modal-title').textContent = 'Editar Producto';
+                document.getElementById('prod-id').value = p.id;
+                document.getElementById('prod-name').value = p.name;
+                document.getElementById('prod-provider').value = p.provider || '';
+                document.getElementById('prod-cost').value = p.cost;
+                document.getElementById('prod-stock').value = p.stock || 0;
+                document.getElementById('prod-control-stock').checked = p.controlStock || false;
+            } else {
+                document.getElementById('modal-title').textContent = 'Nuevo Producto';
+                document.querySelector('form').reset();
+                document.getElementById('prod-id').value = '';
+            }
+        }
+
+        function closeProductModal() {
+            document.getElementById('product-modal').classList.remove('active');
+        }
+
+        function saveProduct(e) {
+            e.preventDefault();
+            const id = document.getElementById('prod-id').value;
+            const name = document.getElementById('prod-name').value;
+            const provider = document.getElementById('prod-provider').value;
+            const cost = parseFloat(document.getElementById('prod-cost').value);
+            const stock = parseInt(document.getElementById('prod-stock').value) || 0;
+            const controlStock = document.getElementById('prod-control-stock').checked;
+
+            if(id) {
+                const p = products.find(x => x.id === id);
+                if(p.cost !== cost) {
+                    if(!p.history) p.history = [];
+                    p.history.push({cost: p.cost, date: new Date().toISOString()});
+                }
+                Object.assign(p, {name, provider, cost, stock, controlStock});
+            } else {
+                products.push({
+                    id: Date.now().toString(),
+                    name, provider, cost, stock, controlStock,
+                    history: [], createdAt: new Date().toISOString()
+                });
+            }
+            saveData();
+            closeProductModal();
+            renderProducts();
+        }
+
+        function deleteProduct(id) {
+            if(!confirm('Eliminar producto?')) return;
+            products = products.filter(p => p.id !== id);
+            saveData();
+            renderProducts();
+        }
+
+        function renderProducts() {
+            document.getElementById('products-table').innerHTML = products.map(p => `
+                <tr>
+                    <td><strong>${p.name}</strong></td>
+                    <td>${p.provider || '-'}</td>
+                    <td>$${p.cost.toFixed(2)}</td>
+                    <td>${p.controlStock ? `<span class="badge ${p.stock > 10 ? 'badge-green' : p.stock > 0 ? 'badge-yellow' : 'badge-red'}">${p.stock}</span>` : '-'}</td>
+                    <td>
+                        <button class="btn btn-secondary" style="padding:5px 10px" onclick="openProductModal('${p.id}')">✏️</button>
+                        <button class="btn btn-danger" style="padding:5px 10px" onclick="deleteProduct('${p.id}')">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // VENTAS
+        function addSaleItem() {
+            if(products.length === 0) {
+                alert('Primero agregá productos');
+                return;
+            }
+            const id = Date.now();
+            const div = document.createElement('div');
+            div.className = 'sale-item';
+            div.dataset.id = id;
+            div.innerHTML = `
+                <div>
+                    <label class="text-xs text-gray">Producto</label>
+                    <select class="w-full" onchange="calcSale()" style="padding:8px;border:1px solid #d1d5db;border-radius:4px">
+                        <option value="">Seleccionar...</option>
+                        ${products.map(p => `<option value="${p.id}" data-cost="${p.cost}">${p.name} ($${p.cost})</option>`).join('')}
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs text-gray">Cantidad</label>
+                    <input type="number" class="sale-qty" value="1" min="1" onchange="calcSale()" style="padding:8px;border:1px solid #d1d5db;border-radius:4px;width:100%">
+                </div>
+                <div>
+                    <label class="text-xs text-gray">Precio Venta</label>
+                    <input type="number" class="sale-price" step="0.01" min="0" placeholder="0.00" onchange="calcSale()" style="padding:8px;border:1px solid #d1d5db;border-radius:4px;width:100%">
+                </div>
+                <div>
+                    <label class="text-xs text-gray">Ganancia</label>
+                    <div class="sale-item-profit text-green font-bold">$0.00</div>
+                    <button onclick="this.parentElement.parentElement.remove();calcSale()" class="btn btn-danger" style="padding:5px 10px;margin-top:5px">✕</button>
+                </div>
+            `;
+            document.getElementById('sale-items').appendChild(div);
+            saleItems.push(id);
+        }
+
+        function calcSale() {
+            let total = 0, profit = 0;
+            document.querySelectorAll('.sale-item').forEach(item => {
+                const sel = item.querySelector('select');
+                const opt = sel.options[sel.selectedIndex];
+                const cost = parseFloat(opt.dataset.cost) || 0;
+                const qty = parseInt(item.querySelector('.sale-qty').value) || 0;
+                const price = parseFloat(item.querySelector('.sale-price').value) || 0;
+                
+                const itemProfit = (price - cost) * qty;
+                const subtotal = price * qty;
+                
+                item.querySelector('.sale-item-profit').textContent = '$' + itemProfit.toFixed(2);
+                total += subtotal;
+                profit += itemProfit;
+            });
+            document.getElementById('sale-total').textContent = '$' + total.toFixed(2);
+            document.getElementById('sale-ganancia').textContent = '$' + profit.toFixed(2);
+        }
+
+        function saveSale() {
+            const client = document.getElementById('sale-client').value.trim();
+            const dateInput = document.getElementById('sale-date').value;
+            
+            if(!client) { alert('Ingresá el cliente'); return; }
+            if(!dateInput) { alert('Seleccioná la fecha'); return; }
+            
+            const date = dateInput;
+            
+            const items = [];
+            document.querySelectorAll('.sale-item').forEach(item => {
+                const sel = item.querySelector('select');
+                if(!sel.value) return;
+                const prod = products.find(p => p.id === sel.value);
+                const qty = parseInt(item.querySelector('.sale-qty').value);
+                const price = parseFloat(item.querySelector('.sale-price').value);
+                if(!price) return;
+                
+                items.push({
+                    productId: prod.id,
+                    name: prod.name,
+                    qty, price,
+                    cost: prod.cost,
+                    profit: (price - prod.cost) * qty
+                });
+                
+                if(prod.controlStock) prod.stock -= qty;
+            });
+            
+            if(items.length === 0) { alert('Agregá al menos un producto con precio'); return; }
+            
+            sales.push({
+                id: Date.now().toString(),
+                client, date, items,
+                total: items.reduce((a,i) => a + (i.price * i.qty), 0),
+                profit: items.reduce((a,i) => a + i.profit, 0)
+            });
+            
+            saveData();
+            alert('Venta guardada!');
+            clearSale();
+            updateAll();
+        }
+
+        function clearSale() {
+            document.getElementById('sale-client').value = '';
+            document.getElementById('sale-date').valueAsDate = new Date();
+            document.getElementById('sale-items').innerHTML = '';
+            document.getElementById('sale-total').textContent = '$0.00';
+            document.getElementById('sale-ganancia').textContent = '$0.00';
+            saleItems = [];
+        }
+
+        // HISTORIAL
+        function renderHistory() {
+            document.getElementById('history-table').innerHTML = sales.slice().reverse().map(s => {
+                const margin = s.total > s.profit ? ((s.profit / (s.total - s.profit)) * 100).toFixed(1) : 0;
+                return `
+                    <tr>
+                        <td>${formatDate(s.date)}</td>
+                        <td><strong>${s.client}</strong></td>
+                        <td>${s.items.length} productos</td>
+                        <td>$${s.total.toFixed(2)}</td>
+                        <td class="text-green">$${s.profit.toFixed(2)}</td>
+                        <td>
+                            <button class="btn btn-secondary" style="padding:5px 10px" onclick="viewSale('${s.id}')">👁️</button>
+                            <button class="btn btn-danger" style="padding:5px 10px" onclick="deleteSale('${s.id}')">🗑️</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function viewSale(id) {
+            const s = sales.find(x => x.id === id);
+            alert(`Venta a ${s.client} - ${formatDate(s.date)}\n\n${s.items.map(i => `${i.name}: ${i.qty} x $${i.price} = $${(i.qty*i.price).toFixed(2)} (Ganancia: $${i.profit.toFixed(2)})`).join('\n')}\n\nTOTAL: $${s.total.toFixed(2)}\nGANANCIA: $${s.profit.toFixed(2)}`);
+        }
+
+        function deleteSale(id) {
+            if(!confirm('Eliminar venta?')) return;
+            const s = sales.find(x => x.id === id);
+            s.items.forEach(i => {
+                const p = products.find(x => x.id === i.productId);
+                if(p && p.controlStock) p.stock += i.qty;
+            });
+            sales = sales.filter(s => s.id !== id);
+            saveData();
+            renderHistory();
+            updateDashboard();
+        }
+
+        // METRICAS
+        function setMetricPeriod(period, btn) {
+            document.querySelectorAll('#metrics .btn').forEach(b => {
+                b.classList.remove('btn');
+                b.classList.add('btn-secondary');
+            });
+            btn.classList.remove('btn-secondary');
+            btn.classList.add('btn');
+            updateMetrics(period);
+        }
+
+        function updateMetrics(period) {
+            const today = getLocalDateString();
+            let startDate = today;
+            
+            if(period === 'week') {
+                const d = new Date();
+                d.setDate(d.getDate() - 7);
+                startDate = getLocalDateString(d);
+            } else if(period === 'month') {
+                const d = new Date();
+                d.setDate(1);
+                startDate = getLocalDateString(d);
+            }
+            
+            const filtered = sales.filter(s => s.date >= startDate && s.date <= today);
+            
+            const total = filtered.reduce((a,s) => a + s.total, 0);
+            const profit = filtered.reduce((a,s) => a + s.profit, 0);
+            const cost = total - profit;
+            const margin = cost > 0 ? ((profit / cost) * 100).toFixed(1) : 0;
+            const ticket = filtered.length > 0 ? total / filtered.length : 0;
+            
+            document.getElementById('met-sales').textContent = '$' + total.toFixed(0);
+            document.getElementById('met-profit').textContent = '$' + profit.toFixed(0);
+            document.getElementById('met-margin').textContent = margin + '%';
+            document.getElementById('met-ticket').textContent = '$' + ticket.toFixed(0);
+            
+            // Top productos
+            const prodStats = {};
+            filtered.forEach(s => s.items.forEach(i => {
+                if(!prodStats[i.name]) prodStats[i.name] = {qty:0, profit:0, cost:0};
+                prodStats[i.name].qty += i.qty;
+                prodStats[i.name].profit += i.profit;
+                prodStats[i.name].cost += i.cost * i.qty;
+            }));
+            
+            const sorted = Object.entries(prodStats).sort((a,b) => b[1].profit - a[1].profit);
+            document.getElementById('metrics-table').innerHTML = sorted.map(([name, stat]) => {
+                const m = stat.cost > 0 ? ((stat.profit / stat.cost) * 100).toFixed(1) : 0;
+                return `<tr><td><strong>${name}</strong></td><td>${stat.qty}</td><td class="text-green">$${stat.profit.toFixed(2)}</td><td>${m}%</td></tr>`;
+            }).join('') || '<tr><td colspan="4" style="text-align:center;color:#6b7280;padding:20px">Sin datos para este período</td></tr>';
+        }
+
+        // UTILS
+        function saveData() {
+            localStorage.setItem('gp_products', JSON.stringify(products));
+            localStorage.setItem('gp_sales', JSON.stringify(sales));
+        }
+
+        function updateAll() {
+            renderProducts();
+            renderHistory();
+            updateDashboard();
+        }
+
+        function formatDate(d) {
+            if(!d) return '-';
+            const parts = d.split('-');
+            if(parts.length === 3) {
+                return `${parts[2]}/${parts[1]}/${parts[0]}`;
+            }
+            return d;
+        }
+    </script>
+</body>
+</html>
